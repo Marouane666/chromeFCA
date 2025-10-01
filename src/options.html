@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LexiGuard Options</title>
+  <style>
+    body{font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px; max-width:680px;}
+    label{display:block; margin:10px 0 4px;}
+    input[type=text],input[type=password],select{width:100%; padding:8px;}
+    .row{display:flex; gap:12px;}
+    .row > div{flex:1;}
+    .hint{color:#666; font-size:12px;}
+    button{margin-top:12px; padding:8px 12px;}
+  </style>
+</head>
+<body>
+  <h1>LexiGuard Options</h1>
+  <label>GROQ API Key</label>
+  <input id="apiKey" type="password" placeholder="groq_xxx..." />
+
+  <div class="row">
+    <div>
+      <label>Model</label>
+      <select id="model">
+        <option value="llama-3.1-70b-versatile">llama-3.1-70b-versatile</option>
+        <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+        <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+      </select>
+    </div>
+    <div>
+      <label>Client-side PII redaction</label>
+      <select id="redact">
+        <option value="true">On (recommended)</option>
+        <option value="false">Off</option>
+      </select>
+    </div>
+  </div>
+
+  <button id="saveBtn">Save</button>
+  <div class="hint" id="status"></div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

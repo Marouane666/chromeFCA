@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LexiGuard</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>LexiGuard</h1>
+  </header>
+
+  <div class="options">
+    <label title="Also read text inside closed accordions, tabs and other hidden panels">
+      <input type="checkbox" id="includeHiddenChk" />
+      Deep extract (include hidden/accordion text)
+    </label>
+  </div>
+
+  <button id="analyzeBtn">Analyze current page</button>
+  <div id="status"></div>
+
+  <div id="results" class="hidden">
+    <div class="meta">
+      <span id="pageTitle"></span>
+      <span id="pageUrl"></span>
+    </div>
+    <div id="list"></div>
+    <div class="actions">
+      <button id="exportHtmlBtn">Export HTML report</button>
+      <button id="exportPdfBtn">Export PDF</button>
+    </div>
+  </div>
+
+  <footer>
+    <small>Draft suggestions only — not legal advice.</small>
+  </footer>
+
+  <!-- UMD jsPDF must be present at src/vendor/jspdf.umd.min.js -->
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script type="module" src="./popup.js"></script>
+</body>
+</html>
