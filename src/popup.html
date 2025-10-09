@@ -17,6 +17,53 @@
     </label>
   </div>
 
+  <div class="sliders">
+    <div class="slider-row">
+      <div class="slider-label">
+        <span>FCA emphasis</span>
+        <span id="fcaPctLabel">50%</span>
+      </div>
+      <input type="range" id="fcaRange" min="0" max="100" value="50" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-label">
+        <span>SRA emphasis</span>
+        <span id="sraPctLabel">50%</span>
+      </div>
+      <input type="range" id="sraRange" min="0" max="100" value="50" />
+    </div>
+    <small class="hint">Weights are proportional; e.g. FCA 80 / SRA 20 prioritises FCA but still checks SRA basics.</small>
+  </div>
+
+  <details open class="card">
+    <summary class="card-title">Firm profile</summary>
+    <div class="grid two-cols">
+      <label>Company name <input id="companyName" type="text" /></label>
+      <label>Trading name <input id="tradingName" type="text" /></label>
+      <label>Regulatory body <input id="regBody" type="text" /></label>
+      <label>Regulator website <input id="regLink" type="url" /></label>
+      <label>Company number <input id="companyNumber" type="text" /></label>
+      <label>SRA number <input id="sraNumber" type="text" /></label>
+      <label>FCA number <input id="fcaNumber" type="text" /></label>
+      <label>VAT number <input id="vatNumber" type="text" /></label>
+    </div>
+    <div class="grid one-col">
+      <label>Address <textarea id="address" rows="2"></textarea></label>
+    </div>
+    <div class="grid two-cols">
+      <label>Phone <input id="phone" type="text" /></label>
+      <label>Email <input id="email" type="email" /></label>
+      <label>Website <input id="website" type="url" /></label>
+      <label>Disclosure (exact) <input id="disclosure" type="text" /></label>
+    </div>
+    <div class="row">
+      <label class="switch">
+        <input id="strictMode" type="checkbox" checked />
+        <span>Strict compliance mode</span>
+      </label>
+    </div>
+  </details>
+
   <button id="analyzeBtn">Analyze current page</button>
   <div id="status"></div>
 
@@ -26,6 +73,7 @@
       <span id="pageUrl"></span>
     </div>
     <div id="list"></div>
+
     <div class="actions">
       <button id="exportHtmlBtn">Export HTML report</button>
       <button id="exportPdfBtn">Export PDF</button>
@@ -36,8 +84,6 @@
     <small>Draft suggestions only — not legal advice.</small>
   </footer>
 
-  <!-- UMD jsPDF must be present at src/vendor/jspdf.umd.min.js -->
-  <script src="./vendor/jspdf.umd.min.js"></script>
   <script type="module" src="./popup.js"></script>
 </body>
 </html>

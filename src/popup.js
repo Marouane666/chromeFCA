@@ -1,5 +1,3 @@
-// src/popup.js
-
 const analyzeBtn = document.getElementById("analyzeBtn");
 const includeHiddenChk = document.getElementById("includeHiddenChk");
 const statusEl = document.getElementById("status");
@@ -10,29 +8,49 @@ const pageUrlEl = document.getElementById("pageUrl");
 const exportHtmlBtn = document.getElementById("exportHtmlBtn");
 const exportPdfBtn = document.getElementById("exportPdfBtn");
 
+const fcaRange = document.getElementById("fcaRange");
+const sraRange = document.getElementById("sraRange");
+const fcaPctLabel = document.getElementById("fcaPctLabel");
+const sraPctLabel = document.getElementById("sraPctLabel");
+
+const firmFields = [
+  "companyName","tradingName","regBody","regLink","companyNumber","sraNumber","fcaNumber",
+  "vatNumber","address","phone","email","website","disclosure","strictMode"
+];
+
+[fcaRange, sraRange].forEach(inp => {
+  inp.addEventListener("input", () => {
+    fcaPctLabel.textContent = `${fcaRange.value}%`;
+    sraPctLabel.textContent = `${sraRange.value}%`;
+  });
+});
+
 let lastReport = null;
 
-// -------- PDF loader (robust) --------
-function isJsPdfLoaded() { return !!(window && window.jspdf && window.jspdf.jsPDF); }
-async function ensureJsPdfLoaded() {
-  if (isJsPdfLoaded()) return;
-  const src = chrome.runtime.getURL("src/vendor/jspdf.umd.min.js");
-  await new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = () => reject(new Error("Failed to load jsPDF UMD from " + src));
-    document.head.appendChild(s);
+// load/save firm profile
+async function loadFirmProfile() {
+  const stored = await chrome.storage.local.get(firmFields);
+  firmFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === "checkbox") el.checked = !!stored[id];
+    else if (stored[id] != null) el.value = stored[id];
   });
-  if (!isJsPdfLoaded()) throw new Error("PDF library not loaded.");
 }
-function getJsPDF() {
-  const klass = window?.jspdf?.jsPDF;
-  if (!klass) throw new Error("PDF library not loaded.");
-  return klass;
+async function saveFirmProfile() {
+  const toSave = {};
+  firmFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    toSave[id] = (el.type === "checkbox") ? el.checked : (el.value || "");
+  });
+  await chrome.storage.local.set(toSave);
 }
+document.addEventListener("change", (e) => {
+  if (firmFields.includes(e.target.id)) saveFirmProfile();
+});
+document.addEventListener("DOMContentLoaded", loadFirmProfile);
 
-// -------- general helpers --------
 function escapeHtml(s) {
   return (s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
 }
@@ -65,19 +83,30 @@ th{background:#f8f8f8;}
 <p><small>Draft suggestions only — not legal advice. FCA/SRA-aware tone rules applied.</small></p>
 </body></html>`;
 }
-function wrapText(doc, text, maxWidth) { return doc.splitTextToSize(text || "", maxWidth); }
 
-// -------- events --------
+// ANALYZE
 analyzeBtn.addEventListener("click", async () => {
   statusEl.textContent = "Extracting and analysing…";
   listEl.innerHTML = "";
   resultsEl.classList.add("hidden");
   lastReport = null;
 
+  const fcaPct = Number(fcaRange.value);
+  const sraPct = Number(sraRange.value);
+
+  const firmProfile = {};
+  firmFields.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    firmProfile[id] = (el.type === "checkbox") ? el.checked : (el.value || "");
+  });
+
   try {
     const res = await chrome.runtime.sendMessage({
       type: "ANALYZE_PAGE",
-      includeHidden: !!includeHiddenChk.checked
+      includeHidden: !!includeHiddenChk.checked,
+      fcaPct, sraPct,
+      firmProfile
     });
     if (!res?.ok) {
       statusEl.textContent = `Error: ${res?.error || "Failed"}`;
@@ -90,7 +119,7 @@ analyzeBtn.addEventListener("click", async () => {
     pageTitleEl.textContent = title || "(no title)";
     pageUrlEl.textContent = url;
 
-    lastReport = { url, title, improved, analyzedAt: new Date().toISOString() };
+    lastReport = { url, title, improved, analyzedAt: new Date().toISOString(), fcaPct, sraPct, firmProfile };
 
     improved.forEach((b) => {
       const card = document.createElement("div");
@@ -108,6 +137,7 @@ analyzeBtn.addEventListener("click", async () => {
   }
 });
 
+// EXPORT HTML
 exportHtmlBtn.addEventListener("click", () => {
   if (!lastReport) return;
   const html = buildHtmlReport(lastReport);
@@ -117,62 +147,18 @@ exportHtmlBtn.addEventListener("click", () => {
     url,
     filename: `LexiGuard_Report_${new Date().toISOString().slice(0,19).replace(/:/g,"-")}.html`,
     saveAs: true
-  });
+  }, () => setTimeout(() => URL.revokeObjectURL(url), 4000));
 });
 
+// EXPORT PDF via PRINT VIEW
 exportPdfBtn.addEventListener("click", async () => {
-  if (!lastReport) return;
-  try {
-    await ensureJsPdfLoaded();
-    const JsPDF = getJsPDF();
-    const doc = new JsPDF({ unit: "pt", format: "a4" });
-    const margin = 40;
-    const contentWidth = 595 - margin * 2;
-    let y = margin;
-
-    doc.setFont("Helvetica", "bold"); doc.setFontSize(14);
-    doc.text("LexiGuard Report (UK English)", margin, y); y += 18;
-
-    doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-    ["URL: " + lastReport.url,
-     "Title: " + (lastReport.title || "(no title)"),
-     "Analysed at: " + lastReport.analyzedAt].forEach(line => {
-       wrapText(doc, line, contentWidth).forEach(l => { y += 14; if (y > 812) { doc.addPage(); y = margin; } doc.text(l, margin, y); });
-    });
-
-    y += 14; doc.setDrawColor(200); doc.line(margin, y, margin + contentWidth, y); y += 16;
-
-    lastReport.improved.forEach((b, idx) => {
-      doc.setFont("Helvetica", "bold"); doc.setFontSize(11);
-      if (y > 800) { doc.addPage(); y = margin; }
-      doc.text(`${b.type.toUpperCase()} #${b.index}`, margin, y); y += 16;
-
-      doc.setFont("Helvetica", "normal"); doc.setFontSize(10);
-      const origLines = wrapText(doc, String(b.original || ""), contentWidth);
-      if (y + 14 * (origLines.length + 2) > 812) { doc.addPage(); y = margin; }
-      doc.text("Original:", margin, y); y += 14;
-      origLines.forEach(l => { if (y > 812) { doc.addPage(); y = margin; } doc.text(l, margin, y); y += 14; });
-
-      y += 6; doc.setFont("Helvetica", "bold"); doc.text("Improved (UK):", margin, y); y += 14;
-      doc.setFont("Helvetica", "normal");
-      wrapText(doc, String(b.improved || ""), contentWidth).forEach(l => { if (y > 812) { doc.addPage(); y = margin; } doc.text(l, margin, y); y += 14; });
-
-      if (Array.isArray(b.notes) && b.notes.length) {
-        y += 8; doc.setFont("Helvetica", "bold"); doc.text("Notes:", margin, y); y += 14;
-        doc.setFont("Helvetica", "normal");
-        b.notes.forEach(n => { wrapText(doc, "• " + String(n || ""), contentWidth).forEach(l => { if (y > 812) { doc.addPage(); y = margin; } doc.text(l, margin, y); y += 14; }); });
-      }
-
-      y += 10; doc.setDrawColor(225); doc.line(margin, y, margin + contentWidth, y); y += 18;
-      if (y > 760 && idx < lastReport.improved.length - 1) { doc.addPage(); y = margin; }
-    });
-
-    if (y > 780) { doc.addPage(); y = margin; }
-    y += 10; doc.setFont("Helvetica", "italic"); doc.setFontSize(9);
-    doc.text(wrapText(doc, "Draft suggestions only — not legal advice. FCA/SRA-aware tone rules applied.", contentWidth), margin, y);
-
-    doc.save(`LexiGuard_Report_${new Date().toISOString().slice(0,19).replace(/:/g,"-")}.pdf`);
-  } catch (e) {
-    alert("Error: " + String(e));
-  }
+  if (!lastReport) { alert("Run Analyze first."); return; }
+  // Stash the report for the print page to read
+  const payload = {
+    report: lastReport,
+    firm: lastReport.firmProfile
+  };
+  await chrome.storage.local.set({ printReport: payload });
+  const url = chrome.runtime.getURL("src/print.html");
+  chrome.tabs.create({ url });
 });

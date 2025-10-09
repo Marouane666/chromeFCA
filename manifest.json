@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "LexiGuard (MVP)",
-  "version": "0.1.4",
-  "description": "Analyse page text (FCA/SRA-aware, UK English) and suggest safer alternatives; export HTML/PDF.",
+  "version": "0.3.0",
+  "description": "Analyse page text with FCA/SRA weighting; firm-aware improvements; export HTML/PDF via print.",
   "icons": {
     "16": "assets/icon16.png",
     "48": "assets/icon48.png",
@@ -28,7 +28,9 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/vendor/jspdf.es.min.js"
+        "src/print.html",
+        "src/print.js",
+        "src/print.css"
       ],
       "matches": ["<all_urls>"]
     }

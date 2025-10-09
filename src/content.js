@@ -1,4 +1,3 @@
-// src/content.js
 (() => {
   const IGNORED = new Set(["SCRIPT","STYLE","NOSCRIPT","IFRAME","SVG","CANVAS","VIDEO","AUDIO","PICTURE"]);
   const SKIP_SECTIONS = ["HEADER","NAV","ASIDE","FOOTER"];
@@ -12,19 +11,17 @@
   }
 
   function getCleanText(el, includeHidden) {
-    // innerText ignores display:none; textContent includes it
     const raw = includeHidden ? (el.textContent || "") : (el.innerText || "");
     return raw.replace(/\s+/g, " ").trim();
   }
 
   function collectBlocks(includeHidden) {
     const out = [];
-    // Always select candidates, visible or not
     const nodes = Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li"));
 
     nodes.forEach((el) => {
       if (!el || IGNORED.has(el.tagName) || SKIP_SECTIONS.includes(el.tagName)) return;
-      if (!includeHidden && !isVisible(el)) return; // skip hidden unless deep-extract is on
+      if (!includeHidden && !isVisible(el)) return;
 
       const text = getCleanText(el, includeHidden);
       if (!text) return;
@@ -33,13 +30,11 @@
       else out.push({ type: "paragraph", text });
     });
 
-    // Elementor/jKit accordion bodies can be wrapped; as a safety net,
-    // also sweep common accordion containers if includeHidden is true:
     if (includeHidden) {
       const accordionBodies = document.querySelectorAll(
-        '.elementor-accordion .elementor-tab-content, ' +                  // Elementor
-        '.jkit-accordion .card-body, .jkit-accordion .card-expand, ' +     // Jeg/JKIT
-        '.wp-block-accordion .wp-block-accordion__content'                 // Gutenberg accordion plugins
+        '.elementor-accordion .elementor-tab-content, ' +
+        '.jkit-accordion .card-body, .jkit-accordion .card-expand, ' +
+        '.wp-block-accordion .wp-block-accordion__content'
       );
       accordionBodies.forEach((el) => {
         const text = getCleanText(el, true);
